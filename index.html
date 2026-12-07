@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-weight:600;color:var(--mu);font-size:12.5px}
 td:first-child,th:first-child{text-align:left}
-td.num{font-family:'IBM Plex Mono',monospace;font-size:13px}
+td.num{font-family:'IBM Plex Mono',monospace;font-size:13px;white-space:normal}
 tr.on td{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 .fig{position:relative;min-height:300px}
 .g .oc{font:12px 'IBM Plex Mono',monospace;color:var(--mu);margin-top:2px;min-height:1.3em}
@@ -136,12 +136,12 @@ svg .mu{fill:var(--mu)}
       <div class="fig"><svg id="tl" role="img" aria-label="Joint angles and plate forces over the trial"></svg></div>
     </div>
     <div class="card span" id="lcard" hidden>
-      <div class="ct"><span>Dominant (right) vs non-dominant (left) lead · all 36 lunges</span></div>
+      <div class="ct"><span id="lcTitle">Dominant (right) vs non-dominant (left) lead</span></div>
       <div class="duo">
         <div><h3>Lead-leg peaks</h3><div class="fig2"><svg id="lbars" role="img" aria-label="Bar chart of peak knee flexion, hip flexion and vertical force for right-lead and left-lead lunges"></svg></div></div>
         <div><h3>Is the difference bigger than normal variation?</h3><div class="fig2"><svg id="lverd" role="img" aria-label="Each left-versus-right difference as a percentage of the normal lunge-to-lunge variation"></svg></div></div>
       </div>
-      <p class="note">Bars = mean, whiskers = ±1 SD, small dots = every lunge (24 right-lead, 12 left-lead); hollow circles = this trial’s lunges. Normal variation = MDC95 between the two right-leg lunges of each trial (R2 − R1). The left-led lunge is always the 2nd lunge of a trial, so leg and order are mixed.</p>
+      <p class="note" id="lcNote">Bars = mean, whiskers = ±1 SD, small dots = every lunge (24 right-lead, 12 left-lead); hollow circles = this trial’s lunges. Normal variation = MDC95 between the two right-leg lunges of each trial (R2 − R1). The left-led lunge is always the 2nd lunge of a trial, so leg and order are mixed.</p>
     </div>
   </section>
 </main>
@@ -153,7 +153,7 @@ const probe=document.createElement('i');probe.style.display='none';document.body
 const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};   // resolves light-dark() to rgb()
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CACHE={};
-let D=null,T=null,KP=null,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=0.5,team='5',id='T19',src='lab',lastTs=0,PL=[],SIDE={},AMAX=90,FMAX=130;
+let D=null,T=null,KP=null,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=0.5,team='4',id='T13',src='lab',lastTs=0,PL=[],SIDE={},AMAX=90,FMAX=130;
 try{const s=JSON.parse(localStorage.getItem('movementReplay')||'{}');if(s.team)team=s.team;if(s.id)id=s.id;if(s.speed)speed=s.speed;if(['lab','oc','both'].includes(s.src))src=s.src}catch(e){}
 const save=()=>{try{localStorage.setItem('movementReplay',JSON.stringify({team,id,speed,src}))}catch(e){}};
 const dur=()=>T?(T.n-1)/D.meta.fs:1;
@@ -212,7 +212,7 @@ function scene(){   // per-trial props: plates in use, the drop box
   ALL_PL.forEach(p=>{const on=!!T.plates[p];B.plates[p].visible=on;B.arrows[p].visible=false;B.tags[p].style.display=on?'':'none';
     if(on){const [x,z]=T.plates[p];B.plates[p].position.set(x/1000,.006,z/1000)}});
   B.box.visible=!!T.box;if(T.box){const [x,h]=T.box;B.box.scale.y=h/1000;B.box.position.set(x/1000,h/2000,0)}
-  B.ty=.75;B.dist=T.task==='lunge'?4.6:4.2}
+  B.ty=.75;B.dist=T.task==='lunge'?(team==='4'?3.3:4.6):4.2}
 function draw3D(){
   if(!B.r||!T)return;const w=B.host.clientWidth,h=B.host.clientHeight;
   if(w!==B.w||h!==B.h){B.w=w;B.h=h;B.r.setSize(w,h,false);B.cam.aspect=w/Math.max(1,h);B.cam.updateProjectionMatrix()}
@@ -242,6 +242,7 @@ function draw3D(){
 function phaseAt(tt){
   for(const p of T.phases)if(tt>=p.from&&tt<p.to)return {p,txt:p.txt,c:p.side};
   const f=PL.reduce((a,p)=>a+at(T.fz[p],tt),0);
+  if(T.task==='lunge'&&team==='4')return {txt:tt<T.phases[0].from?'Standing in split stance':'Back up, split stance',c:'mu'};
   if(T.task==='lunge')return {txt:tt<T.phases[0].from?'Approach, off the plates':'Stepping off the plates',c:'mu'};
   if(T.task==='drop_landing'&&tt<(T.phases[0]||{from:0}).from)return {txt:'On the box, then stepping off',c:'mu'};
   return {txt:f<5?'Off the plates':'Standing on the plates',c:'mu'}}
@@ -290,12 +291,17 @@ function drawTL(){
 
 /* ---------- lunge comparison (Team 5) ---------- */
 const LO=[['knee','Knee','°',0,80],['hip','Hip','°',0,80],['vgrf','Peak force',' BW',2,1.4]];
+const niceMax=(v,step)=>Math.ceil(v*1.08/step)*step;
 function drawLunge(){
   const LS=D&&D.meta.lunge_summary;if(!LS||!T||T.task!=='lunge')return;
   const b=document.getElementById('lbars'),W=b.clientWidth,H=b.clientHeight;if(!W)return;
+  if(LS.title)document.getElementById('lcTitle').textContent=LS.title;
+  if(LS.note)document.getElementById('lcNote').textContent=LS.note;
+  const top=k=>Math.max(...LS.lunges.map(l=>l[k]),LS.outcomes[k].R_mean+LS.outcomes[k].R_sd,LS.outcomes[k].L_mean+LS.outcomes[k].L_sd);
+  const AM=niceMax(Math.max(top('knee'),top('hip')),20),FM=Math.max(1.2,niceMax(top('vgrf'),.2));
   const m={l:38,r:8,t:22,b:40},gap=28,pw=(W-m.l-m.r-2*gap)/3,y0=m.t,y1=H-m.b;let o='';
-  LO.forEach(([k,lab,unit,dp,ymax],i)=>{const x0=m.l+i*(pw+gap),Y=v=>y1-(y1-y0)*v/ymax,O=LS.outcomes[k];
-    const tk=k==='vgrf'?[0,.5,1]:[0,20,40,60,80];
+  LO.forEach(([k,lab,unit,dp],i)=>{const ymax=k==='vgrf'?FM:AM;const x0=m.l+i*(pw+gap),Y=v=>y1-(y1-y0)*v/ymax,O=LS.outcomes[k];
+    const tk=k==='vgrf'?[0,.5,1]:ticks(0,AM,4);
     tk.forEach(v=>{o+=`<line x1="${x0}" x2="${x0+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`;
       if(i!==1)o+=`<text class="mu" x="${x0-5}" y="${Y(v)+4}" text-anchor="end">${k==='vgrf'?v.toFixed(1):v+'°'}</text>`});
     o+=`<text x="${x0+pw/2}" y="${y0-8}" text-anchor="middle" font-weight="600">${lab}</text>`;
@@ -310,15 +316,16 @@ function drawLunge(){
     o+=`<line x1="${x0}" x2="${x0+pw}" y1="${y1}" y2="${y1}" stroke="var(--mu)"/>`});
   b.innerHTML=o;
   const v=document.getElementById('lverd'),W2=v.clientWidth,H2=v.clientHeight;if(!W2)return;
-  const n={l:78,r:46,t:16,b:30},X=p=>n.l+(W2-n.l-n.r)*p/130,rh=(H2-n.t-n.b)/3;let q='';
-  [0,50,100].forEach(p=>q+=`<text class="mu" x="${X(p)}" y="${H2-10}" text-anchor="middle">${p}%</text>`);
+  const pmax=Math.max(130,...LO.map(([k])=>Math.abs(LS.outcomes[k].effect_mean)/LS.outcomes[k].mdc95*100*1.12));
+  const n={l:78,r:46,t:16,b:30},X=p=>n.l+(W2-n.l-n.r)*p/pmax,rh=(H2-n.t-n.b)/3;let q='';
+  ticks(0,pmax,3).forEach(p=>q+=`<text class="mu" x="${X(p)}" y="${H2-10}" text-anchor="middle">${p}%</text>`);
   LO.forEach(([k,lab,unit,dp],i)=>{const O=LS.outcomes[k],pct=Math.abs(O.effect_mean)/O.mdc95*100,yc=n.t+rh*i+rh*.38,d=Math.max(dp,1);
     const what=k==='vgrf'?`difference ${Math.abs(O.effect_mean).toFixed(d)}${unit}`:`non-dominant ${Math.abs(O.effect_mean).toFixed(d)}${unit} ${O.effect_mean>0?'more':'less'}`;
     q+=`<text x="${n.l-8}" y="${yc+4}" text-anchor="end" font-weight="600">${lab}</text>`;
     q+=`<rect x="${X(0)}" y="${yc-rh*.2}" width="${Math.max(2,X(pct)-X(0))}" height="${rh*.4}" fill="${pct<100?'var(--right)':'var(--left)'}" opacity=".85"><title>${pct.toFixed(0)}% of normal variation</title></rect>`;
     q+=`<text x="${X(pct)+6}" y="${yc+4}" font-weight="700">${pct.toFixed(0)}%</text>`;
-    q+=`<text class="mu" x="${X(0)}" y="${yc+rh*.2+14}" style="font-size:11.5px">${what} · normal ±${O.mdc95.toFixed(d)}${unit}</text>`});
-  q+=`<line x1="${X(100)}" x2="${X(100)}" y1="${n.t-6}" y2="${H2-n.b+4}" stroke="var(--left)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(100)+5}" y="${n.t+6}" style="fill:var(--left);font-size:11.5px">real difference</text>`;
+    q+=`<text class="mu" x="${X(0)}" y="${yc+rh*.2+14}" style="font-size:11.5px">${what} · ${LS.basis==='sd'?'repeat SD':'normal'} ±${O.mdc95.toFixed(d)}${unit}</text>`});
+  q+=`<line x1="${X(100)}" x2="${X(100)}" y1="${n.t-6}" y2="${H2-n.b+4}" stroke="var(--left)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(100)+5}" y="${n.t+6}" style="fill:var(--left);font-size:11.5px">${LS.basis==='sd'?'= 1 repeat SD':'real difference'}</text>`;
   q+=`<line x1="${X(0)}" x2="${X(0)}" y1="${n.t-6}" y2="${H2-n.b+4}" stroke="var(--mu)"/>`;
   v.innerHTML=q}
 const drawSrc=()=>{document.getElementById('src').innerHTML=[['lab','Lab'],['oc','OpenCap'],['both','Both']].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===src}">${l}</button>`).join('');
@@ -328,7 +335,7 @@ document.getElementById('src').onclick=e=>{const b=e.target.closest('button');if
 new ResizeObserver(()=>drawLunge()).observe(document.getElementById('lcard'));
 
 /* ---------- controls ---------- */
-const TEAM_NOTE={'1':'Team 1 · 81.6 kg, 1.90 m','4':'Team 4 · 121.9 kg, 1.73 m','5':'Team 5 · 106.5 kg, 1.86 m'};
+const TEAM_NOTE={'1':'Team 1 · 81.6 kg, 1.90 m','4':'Team 4 (our team) · 121.9 kg, 1.73 m','5':'Team 5 · 106.5 kg, 1.86 m'};
 function loadTrial(k){id=k;T=D.trials[k];save();
   PL=ALL_PL.filter(p=>T.plates[p]);SIDE=T.sides;
   const amax=Math.max(...T.knee_r,...T.knee_l,...T.hip_r,...T.hip_l,...(T.oc?[...T.oc.knee_r,...T.oc.knee_l,...T.oc.hip_r,...T.oc.hip_l]:[0]));AMAX=amax>120?135:amax>90?120:90;
@@ -341,7 +348,7 @@ function loadTrial(k){id=k;T=D.trials[k];save();
     ?'Body from the 20 OpenCap video keypoints.':'Team '+team+' has no OpenCap keypoint file, so the body is rebuilt from the OpenCap joint angles on a skeleton sized to the subject’s height (arm, pelvis and trunk included).')
     +' Knee/hip angles and plate forces come from the lab system, synced (r = '+T.sync_r.toFixed(2)+'). Plates are drawn at the measured foot positions'+(T.box?'; the box height is estimated from the feet before landing.':'.');
   document.getElementById('lt').innerHTML=T.nums.map(([a,b])=>`<tr><td>${esc(a)}</td><td class="num">${esc(b)}</td></tr>`).join('');
-  document.getElementById('numNote').textContent=T.task==='lunge'?'Lead-leg peaks: largest peak between foot contact and the opposite foot landing.':'Angles from the lab system; force is both plates together, in body weights.';
+  document.getElementById('numNote').textContent=T.task==='lunge'?(team==='4'?'Lead-leg peaks within the lunge (down and back up); OpenCap values for comparison.':'Lead-leg peaks: largest peak between foot contact and the opposite foot landing.'):'Angles from the lab system; force is both plates together, in body weights.';
   document.getElementById('shadeKey').textContent=T.task==='lunge'?'Shaded: lead-leg phase · dots: scored peaks':T.task==='cmj'?'Shaded: flight · dots: peaks':T.task==='drop_landing'?'Shaded: first 0.6 s after landing · dots: peaks':'Shaded: each squat · dots: peaks';
   document.getElementById('plates').innerHTML=PL.map(p=>`<div class="row"><span>${p} <b style="color:${sideCol(SIDE[p])}">${SIDE[p]}</b></span><div class="tr"><i id="pb-${p}" style="background:${sideCol(SIDE[p])}"></i></div><span class="n" id="pn-${p}">0%</span></div>`).join('');
   document.getElementById('lcard').hidden=!(T.task==='lunge'&&D.meta.lunge_summary);
@@ -350,7 +357,7 @@ function fillTrials(){const ids=Object.keys(D.trials).sort((a,b)=>+a.slice(1)-+b
   const groups={};ids.forEach(k=>(groups[D.trials[k].task]=groups[D.trials[k].task]||[]).push(k));
   document.getElementById('trial').innerHTML=Object.entries(groups).map(([g,ks])=>`<optgroup label="${esc(TASK[g])}">`+ks.map(k=>`<option value="${esc(k)}"${k===id?' selected':''}>${esc(TASK[g])} · ${esc(k)}</option>`).join('')+'</optgroup>').join('');
   const sk=Object.entries(D.meta.skipped||{});
-  document.getElementById('status').textContent=TEAM_NOTE[team]+'. Squats T1–T3, countermovement jumps T4–T6, drop landings T7–T9'+(team==='5'?', walking lunges T10–T21':'')+'. Right foot on FP1, left on FP3'+(team==='5'?' (lunges also use FP2)':'')+'.'
+  document.getElementById('status').textContent=TEAM_NOTE[team]+'. Squats T1–T3, countermovement jumps T4–T6, drop landings T7–T9'+(team==='5'?', walking lunges T10–T21':team==='4'?', forward lunges T10–T12 (left, non-dominant lead) and T13–T15 (right, dominant lead)':'')+'. Right foot on FP1, left on FP3'+(team==='5'?' (lunges also use FP2)':team==='4'?' (lunges use FP1/FP3 and FP2/FP3)':'')+'.'
     +(sk.length?' Not shown: '+sk.map(([k,v])=>k+' ('+(v.includes('sync')&&!v.includes('-inf')?'OpenCap and lab do not line up':v.includes('-inf')?'OpenCap file is cut short':'OpenCap missed the jump')+')').join(', ')+'.':'')}
 async function loadTeam(tm){team=tm;document.getElementById('team').value=tm;const st=document.getElementById('status');
   try{if(!CACHE[tm]){const res=await fetch(`data/team${tm}.json`);if(!res.ok)throw new Error('HTTP '+res.status);
@@ -380,7 +387,7 @@ function loop(ts){const dt=lastTs?Math.min(.05,(ts-lastTs)/1000):0;lastTs=ts;
   if(T){if(playing){t+=dt*speed;if(t>dur())t=0;readouts()}draw3D()}requestAnimationFrame(loop)}
 
 init3D();requestAnimationFrame(loop);
-if(!['1','4','5'].includes(team))team='5';
+if(!['1','4','5'].includes(team))team='4';
 loadTeam(team);
 }
 </script>

@@ -96,9 +96,9 @@ svg .mu{fill:var(--mu)}
 </head>
 <body>
 <header>
-  <div class="logo"><div class="dot"></div><div><h1>Movement Replay</h1><div class="sub">EGRB 423 · Teams 1, 4, 5 · squat, jump, landing, lunge</div></div></div>
+  <div class="logo"><div class="dot"></div><div><h1>Movement Replay</h1><div class="sub">EGRB 423 · Team 4 · squat, jump, landing, lunge</div></div></div>
   <div class="ctl">
-    <select id="team" aria-label="Team"><option value="1">Team 1</option><option value="4">Team 4</option><option value="5">Team 5</option></select>
+    <select id="team" aria-label="Team" hidden><option value="4">Team 4</option></select>
     <select id="trial" aria-label="Trial"></select>
     <button id="play" type="button" class="on">❚❚ Pause</button>
     <div class="sw" id="speed" role="group" aria-label="Playback speed"></div>
@@ -387,7 +387,7 @@ function loop(ts){const dt=lastTs?Math.min(.05,(ts-lastTs)/1000):0;lastTs=ts;
   if(T){if(playing){t+=dt*speed;if(t>dur())t=0;readouts()}draw3D()}requestAnimationFrame(loop)}
 
 init3D();requestAnimationFrame(loop);
-if(!['1','4','5'].includes(team))team='4';
+if(team!=='4'){team='4';id='T13'}
 loadTeam(team);
 }
 </script>

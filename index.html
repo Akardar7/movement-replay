@@ -92,12 +92,14 @@ svg .mu{fill:var(--mu)}
 #status{font:13px 'IBM Plex Mono',monospace;color:var(--mu)}
 @media(max-width:600px){header{position:static}.ctl{margin-left:0}.g .v{font-size:22px}}
 @media(prefers-reduced-motion:reduce){#play{display:none}}
+.navlink{color:inherit;font:500 12.5px 'IBM Plex Mono',monospace;border:1px solid currentColor;padding:6px 10px;text-decoration:none;white-space:nowrap}.navlink:hover{opacity:.8}
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><div class="dot"></div><div><h1>Movement Replay</h1><div class="sub">EGRB 423 · Team 4 · squat, jump, landing, lunge</div></div></div>
   <div class="ctl">
+    <a class="navlink" href="validation.html">Validation stats →</a>
     <select id="team" aria-label="Team" hidden><option value="4">Team 4</option></select>
     <select id="trial" aria-label="Trial"></select>
     <button id="play" type="button" class="on">❚❚ Pause</button>

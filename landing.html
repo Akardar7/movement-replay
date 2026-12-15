@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Same Gravity, Different Brakes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12110d;--sf:#1b1914;--sf2:#222019;--line:#3a362b;--fg:#ece5d3;--mu:#a39b89;--fall:#74afcf;--stop:#f2b705;--force:#ec5d6b;--bar:#0b0a08}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{overflow-x:clip}svg{overflow:hidden;max-width:100%}.scrub input{flex:1 1 0;width:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif}
+header{background:var(--bar);border-bottom:3px solid var(--stop);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(16px,3vw)}
+.dot{width:9px;height:9px;background:var(--stop)}
+.brand{font-weight:600}.sub{font:12px 'IBM Plex Mono',monospace;color:var(--mu)}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+nav a{color:var(--fg);font:500 12.5px 'IBM Plex Mono',monospace;border:1px solid var(--mu);padding:7px 10px;text-decoration:none}
+nav a:hover{background:var(--sf2)}
+main{max-width:1200px;margin:0 auto;padding:18px max(16px,3vw) 40px}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.015em;font-weight:600;text-wrap:balance}
+.lead{color:var(--mu);max-width:72ch;margin:8px 0 16px}
+.card{background:var(--sf);border:1px solid var(--line);border-top:2px solid var(--fg);padding:10px 12px 14px;margin-bottom:14px}
+.ct{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+h2{font-size:15px;font-weight:600}h2 b{font:600 13px 'IBM Plex Mono',monospace;color:var(--stop);margin-right:8px}
+button{font:500 13px 'IBM Plex Mono',monospace;min-height:38px;padding:7px 12px;background:var(--sf2);color:var(--fg);border:1px solid var(--line);cursor:pointer}
+button:hover{border-color:var(--mu)}button[aria-pressed=true],button.go{background:var(--fg);color:var(--bar)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--stop);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.seg{display:flex}.seg button+button{border-left:0}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.p{text-align:center}.p h3{font-size:17px;font-weight:600}.p .tag{font-size:13px;color:var(--mu)}
+.p svg{width:100%;max-height:440px;display:block}
+.now{font:600 clamp(22px,4.4vw,38px)/1.1 'IBM Plex Mono',monospace;color:var(--force)}
+.facts{font:13px/1.6 'IBM Plex Mono',monospace;color:var(--mu)}.facts .a{color:var(--fall)}.facts .b{color:var(--stop)}.facts .c{color:var(--force)}
+.scrub{display:flex;gap:12px;align-items:center;margin-top:12px}input[type=range]{width:100%;accent-color:var(--stop);min-height:30px}
+#clock{font:13px 'IBM Plex Mono',monospace;color:var(--mu);white-space:nowrap;min-width:22ch;text-align:right}
+#trace{width:100%;height:210px;display:block;margin-top:10px;cursor:pointer;touch-action:pan-y}
+svg text{font:12px 'IBM Plex Sans',sans-serif;fill:var(--mu)}
+.map{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+#map{width:100%;display:block;cursor:crosshair;touch-action:pan-y}
+label{display:block;font-weight:500;margin-top:8px}label output{font-family:'IBM Plex Mono',monospace;float:right}
+.big{font:600 44px/1.1 'IBM Plex Mono',monospace;color:var(--force)}
+.note{font-size:13.5px;color:var(--mu);margin-top:8px;max-width:85ch}
+@media(max-width:760px){.map{grid-template-columns:minmax(0,1fr)}nav{margin-left:0}.p .tag{font-size:12px}.facts{font-size:12px}#clock{min-width:0}}
+</style>
+</head>
+<body>
+<header><span class="dot"></span><div><div class="brand">Landing Brakes</div><div class="sub">EGRB 423 · jump landings · S01, S04, S05</div></div>
+<nav><a href="index.html">3D replay →</a><a href="validation.html">Validation stats →</a></nav></header>
+<main>
+<h1>Same gravity, different brakes: how hard you land depends on how far you let yourself sink</h1>
+<p class="lead">A landing works like a car braking. You fall a certain distance, then you have a certain distance to stop. Press play and watch the red arrow.</p>
+
+<section class="card">
+  <div class="ct"><h2><b>A</b>Three recorded jump landings, lined up at contact</h2>
+    <div class="row"><div class="seg" id="trial" role="group" aria-label="Jump"></div><div class="seg" id="speed" role="group" aria-label="Speed"></div><button class="go" id="play">Pause</button></div></div>
+  <div class="people" id="people"></div>
+  <div class="scrub"><input type="range" id="time" min="0" max="1" step="0.001" value="0" aria-label="Time"><span id="clock"></span></div>
+  <svg id="trace" role="img" aria-label="Vertical force over time for the three participants"></svg>
+  <p class="note">Force from both feet, in multiples of body weight. Click the curves to jump to a moment.</p>
+</section>
+
+<section class="card">
+  <div class="ct"><h2><b>B</b>Try your own landing</h2><div class="row"><button id="asis">S05 as recorded</button><button id="swap">S05 with S04’s stop</button></div></div>
+  <div class="map"><svg id="map" viewBox="0 0 560 400" role="img" aria-label="Map of average landing force by fall height and stopping distance"></svg>
+    <div><div class="note" style="margin:0">Average force while stopping</div><div class="big" id="avg"></div><div class="note" id="say" style="margin-top:2px" aria-live="polite"></div>
+      <label for="fall" style="color:var(--fall)">Fall height <output id="fo"></output></label><input type="range" id="fall" min="8" max="75" step="0.5">
+      <label for="stop" style="color:var(--stop)">Stopping distance <output id="so"></output></label><input type="range" id="stop" min="12" max="37" step="0.5">
+      <p class="note">Drag on the map or use the sliders. Force = 1 + fall ÷ stop. Filled marks are the recorded jump landings and open marks are the drop landings: ■ S04, ▲ S05, ● S01.</p></div></div>
+</section>
+
+<section class="card"><div class="ct"><h2>How it was made</h2></div>
+<p class="note" style="margin-top:0">Center of mass and joint angles come from the lab motion capture, and force comes from the force plates. The bodies are simplified drawings posed from the measured hip, knee, ankle and trunk angles. Motion in the air is computed as free fall from the speed at contact, because S01 left the camera view near the top; S01’s joint angles there are interpolated. Across all 18 landings, 1 + fall ÷ stop matched the average plate force to within 0.10 body weights on average. It predicts average force, not the peak. Three participants, so this describes these landings, not people in general. Built with AI assistance (Claude).</p></section>
+</main>
+<script>
+const $=i=>document.getElementById(i),R=Math.PI/180,NS='http://www.w3.org/2000/svg';
+const TAG={S04:'average: short fall, long stop',S05:'average: short fall, short stop',S01:'average: long fall, medium stop'};
+const DASH={S04:'',S05:'7 4',S01:'2 4'},COL={S04:'#ece5d3',S05:'#74afcf',S01:'#b39ddb'};
+let D,tr=0,sp=.15,t=-.32,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0,hold=0;
+const at=(a,t)=>{const x=Math.max(0,Math.min(D.t.length-1.001,(t-D.t[0])/(D.t[1]-D.t[0]))),i=Math.floor(x);return a[i]+(a[i+1]-a[i])*(x-i)};
+function pose(p,j,t){
+  const H=p.H*100,[ank,knee,hip,pel,trunk,fwd,z]=['ank','knee','hip','pel','trunk','fwd','z'].map(k=>at(j[k],t));
+  const w0=Math.max(0,Math.min(1,t/.07)),w=w0*w0*(3-2*w0),sh=(1-w)*(knee-(hip-pel))+w*ank,pitch=Math.max(0,sh-ank)*R,s=sh*R,th=(knee-sh)*R,u=trunk*R;
+  const toe=[16,1.5],heel=[toe[0]-.135*H*Math.cos(pitch),toe[1]+.135*H*Math.sin(pitch)],A=[heel[0]+4.5,heel[1]+.035*H],K=[A[0]+.246*H*Math.sin(s),A[1]+.246*H*Math.cos(s)],
+    P=[K[0]-.245*H*Math.sin(th),K[1]+.245*H*Math.cos(th)],S=[P[0]+.27*H*Math.sin(u),P[1]+.27*H*Math.cos(u)],N=[S[0]+.115*H*Math.sin(u),S[1]+.115*H*Math.cos(u)],
+    e=(-18+trunk*.3)*R,E=[S[0]+.17*H*Math.sin(e),S[1]-.17*H*Math.cos(e)],W=[E[0]+.15*H*Math.sin(50*R),E[1]-.15*H*Math.cos(50*R)];
+  return {heel,toe,A,K,P,S,N,E,W,c:[P[0]+fwd*100,z*100],H}}
+const pl=(a,w,c)=>`<polyline points="${a.map(q=>q[0].toFixed(1)+','+(-q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+function drawPerson(p,i){
+  const j=p.jumps[tr],b=pose(p,j,t);let lift=0;
+  if(t<0){const c0=pose(p,j,0);lift=Math.max(0,(b.c[1]-j.zc*100)-(b.P[1]-c0.P[1]))}
+  const U=q=>[q[0],q[1]+lift],C='#d9d1bd',zc=j.zc*100,top=zc+j.fall*100,low=zc-j.stop*100,f=Math.max(0,at(j.f,t)),gx=56;
+  const mark=t<0?b.c[1]:t<j.tlow?b.c[1]:low;
+  let s=`<line x1="-74" x2="74" y1="0" y2="0" stroke="#9b9483" stroke-width="1.4"/>`;
+  s+=pl([b.heel,b.toe].map(U),7,C)+pl([b.heel,b.A].map(U),7,C)+pl([b.A,b.K].map(U),11,C)+pl([b.K,b.P].map(U),14,C)+pl([b.P,b.S].map(U),20,C);
+  s+=pl([b.S,b.E,b.W].map(U),10,'#1b1914')+pl([b.S,b.E,b.W].map(U),6.5,C)+`<circle cx="${U(b.N)[0]}" cy="${-U(b.N)[1]}" r="${.062*b.H}" fill="${C}"/>`;
+  s+=`<rect x="${gx}" y="${-top}" width="10" height="${top-zc}" fill="#74afcf" opacity=".28"/><rect x="${gx}" y="${-zc}" width="10" height="${zc-low}" fill="#f2b705" opacity=".28"/>`;
+  if(t>-Math.sqrt(2*j.fall/9.81))s+=`<rect x="${gx}" y="${-top}" width="10" height="${Math.max(0,top-Math.max(mark,zc))}" fill="#74afcf"/>`;
+  if(t>0)s+=`<rect x="${gx}" y="${-zc}" width="10" height="${Math.max(0,zc-mark)}" fill="#f2b705"/>`;
+  s+=`<line x1="${b.c[0]}" x2="${gx}" y1="${-b.c[1]}" y2="${-b.c[1]}" stroke="#a39b89" stroke-dasharray="3 3"/><circle cx="${b.c[0]}" cy="${-b.c[1]}" r="4" fill="#1b1914" stroke="#ece5d3" stroke-width="2"/>`;
+  const L=f*11.5;if(L>3)s+=`<line x1="4" x2="4" y1="${6+L}" y2="${Math.min(6+L,14)}" stroke="#ec5d6b" stroke-width="7"/><path d="M4 3L13 16L-5 16Z" fill="#ec5d6b"/>`;
+  $('s'+i).innerHTML=s;$('n'+i).textContent=f.toFixed(1)+'×'}
+let TW=800;const X=q=>40+(q-D.t[0])/(D.t.at(-1)-D.t[0])*(TW-52),Y=v=>182-v/7.5*168;
+function trace(){
+  TW=$('trace').clientWidth;let s='';
+  for(const v of[0,2,4,6])s+=`<line x1="40" x2="${TW-12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a362b"/><text x="32" y="${Y(v)+4}" text-anchor="end">${v}×</text>`;
+  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="14" y2="182" stroke="#a39b89" stroke-dasharray="3 3"/><text x="${X(0)-5}" y="22" text-anchor="end">contact</text>`;
+  D.people.forEach(p=>{const f=p.jumps[tr].f;s+=`<polyline points="${f.map((v,i)=>X(D.t[i]).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${COL[p.id]}" stroke-width="2" stroke-dasharray="${DASH[p.id]}"/>`});
+  D.people.forEach((p,i)=>{s+=`<line x1="${TW-92}" x2="${TW-58}" y1="${26+i*18}" y2="${26+i*18}" stroke="${COL[p.id]}" stroke-width="2" stroke-dasharray="${DASH[p.id]}"/><text x="${TW-50}" y="${30+i*18}" style="fill:#ece5d3">${p.id}</text>`});
+  for(const q of TW<500?[-.2,0,.2,.6]:[-.2,0,.2,.4,.6])s+=`<text x="${X(q)}" y="200" text-anchor="${q>.5?'end':'middle'}">${q*1000|0} ms</text>`;
+  $('trace').innerHTML=s+`<line id="head" y1="14" y2="182" stroke="#f2b705" stroke-width="2"/>`}
+function frame(){D.people.forEach(drawPerson);$('head').setAttribute('x1',X(t));$('head').setAttribute('x2',X(t));$('time').value=(t-D.t[0])/(D.t.at(-1)-D.t[0]);
+  const ms=Math.round(t*1000);$('clock').textContent=ms<0?`${-ms} ms to contact`:`${ms} ms after contact`}
+function loop(n){const d=Math.min(.05,(n-last)/1000);last=n;if(playing){if(hold>0){hold-=d;if(hold<=0)t=D.t[0]}else{t+=d*sp;if(t>=D.t.at(-1)){t=D.t.at(-1);hold=1}}frame()}requestAnimationFrame(loop)}
+function setPlay(v){playing=v;$('play').textContent=v?'Pause':'Play';if(v&&t>=D.t.at(-1)-.002)t=D.t[0];hold=0}
+function facts(){D.people.forEach((p,i)=>{const j=p.jumps[tr];$('f'+i).innerHTML=`<span class="a">fall ${(j.fall*100).toFixed(0)} cm</span><br><span class="b">stop ${(j.stop*100).toFixed(0)} cm</span><br><span class="c">peak ${j.peak.toFixed(1)}×</span>`})}
+function seg(id,opts,get,set){const g=$(id);opts.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{set(v);[...g.children].forEach(c=>c.setAttribute('aria-pressed',c===b))};b.setAttribute('aria-pressed',v===get());g.append(b)})}
+const MX=d=>48+(d-12)/25*496,MY=h=>348-(h-8)/67*332;
+function shape(s,x,y,open){const a=`fill="${open?'#1b1914':'#ece5d3'}" stroke="${open?'#ece5d3':'#1b1914'}" stroke-width="${open?2:1}"`;return s=='S04'?`<rect x="${x-5}" y="${y-5}" width="10" height="10" ${a}/>`:s=='S05'?`<path d="M${x} ${y-6.5}L${x+6.5} ${y+5}L${x-6.5} ${y+5}Z" ${a}/>`:`<circle cx="${x}" cy="${y}" r="5.5" ${a}/>`}
+function mapInit(){
+  const lv=[8,4,3.5,3,2.5,2,1.5],fill=['#bd3946','#a3323d','#8a2d35','#70282d','#572326','#3f1f1e','#2a1b18'];
+  let s='<defs><clipPath id="cp"><rect x="48" y="16" width="496" height="332"/></clipPath></defs><g clip-path="url(#cp)">';
+  lv.forEach((v,i)=>{s+=`<path d="M${MX(12)} ${MY((v-1)*12)}L${MX(37)} ${MY((v-1)*37)}L${MX(37)} 360L${MX(12)} 360Z" fill="${fill[i]}" stroke="#1b1914"/>`});s+='</g>';
+  [4,3.5,3,2.5,2,1.5].forEach(v=>{const e=(v-1)*36.5<73,x=e?36.5:73/(v-1);s+=`<text x="${MX(x)}" y="${MY((v-1)*x)+19}" text-anchor="end" style="fill:#f3c9c4">${v}×</text>`});
+  [15,20,25,30,35].forEach(d=>s+=`<text x="${MX(d)}" y="366" text-anchor="middle">${d}</text>`);[10,20,30,40,50,60,70].forEach(h=>s+=`<text x="40" y="${MY(h)+4}" text-anchor="end">${h}</text>`);
+  s+=`<text x="296" y="390" text-anchor="middle" style="fill:#f2b705;font-weight:600">Stopping distance (cm)</text><text transform="translate(13 182) rotate(-90)" text-anchor="middle" style="fill:#74afcf;font-weight:600">Fall height (cm)</text>`;
+  D.points.forEach(p=>s+=`<g><title>${p.s} ${p.task=='cmj'?'jump landing':'drop landing'}: average ${p.favg_bw.toFixed(1)}×, peak ${p.peak_bw.toFixed(1)}× body weight</title>${shape(p.s,MX(p.stop_m*100),MY(p.fall_m*100),p.task!='cmj')}</g>`);
+  $('map').innerHTML=s+'<g id="me"><circle r="13" fill="none" stroke="#f2b705" stroke-width="3"/><circle r="3" fill="#f2b705"/></g>'}
+function setMap(h,d,say){h=Math.max(8,Math.min(75,h));d=Math.max(12,Math.min(37,d));$('fall').value=h;$('stop').value=d;$('fo').textContent=h.toFixed(0)+' cm';$('so').textContent=d.toFixed(0)+' cm';
+  const r=1+h/d;$('avg').textContent=r.toFixed(1)+'×';$('say').textContent=say||`body weight. Sinking 5 cm more would make it ${(1+h/(d+5)).toFixed(1)}×.`;$('me').setAttribute('transform',`translate(${MX(d)} ${MY(h)})`)}
+fetch('data/landing_data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;
+  $('people').innerHTML=D.people.map((p,i)=>`<div class="p"><h3>${p.id}</h3><div class="tag">${TAG[p.id]}</div><svg id="s${i}" viewBox="-76 -252 152 340" role="img" aria-label="${p.id} landing"></svg><div class="now" id="n${i}"></div><div class="facts" id="f${i}"></div></div>`).join('');
+  seg('trial',[[0,'Jump 1'],[1,'Jump 2'],[2,'Jump 3']],()=>tr,v=>{tr=v;facts();trace();frame()});seg('speed',[[.05,'1/20×'],[.15,'1/7×'],[1,'Real']],()=>sp,v=>sp=v);
+  $('play').onclick=()=>setPlay(!playing);$('time').oninput=e=>{const v=+e.target.value;setPlay(false);t=D.t[0]+v*(D.t.at(-1)-D.t[0]);frame()};
+  $('trace').onclick=e=>{const q=D.t[0]+(e.offsetX-40)/(TW-52)*(D.t.at(-1)-D.t[0]);setPlay(false);t=Math.max(D.t[0],Math.min(D.t.at(-1),q));frame()};
+  addEventListener('resize',()=>{trace();frame()});
+  const m=(s,k)=>{const q=D.points.filter(p=>p.s==s&&p.task=='cmj');return q.reduce((a,p)=>a+p[k],0)/q.length*100},h5=m('S05','fall_m'),d5=m('S05','stop_m'),d4=m('S04','stop_m');
+  mapInit();const asis=()=>setMap(h5,d5,'body weight, S05’s average jump landing.');asis();$('asis').onclick=asis;
+  $('swap').onclick=()=>setMap(h5,d4,`body weight. Same fall, but sinking as far as S04: about ${Math.round((1-(1+h5/d4)/(1+h5/d5))*100)}% less average force.`);
+  const go=()=>setMap(+$('fall').value,+$('stop').value);$('fall').oninput=go;$('stop').oninput=go;
+  const drag=e=>{const b=$('map').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*560,y=(e.clientY-b.top)/b.height*400;setMap(8+(348-y)/332*67,12+(x-48)/496*25)};
+  $('map').onpointerdown=e=>{$('map').setPointerCapture(e.pointerId);drag(e)};$('map').onpointermove=e=>{if(e.buttons)drag(e)};
+  facts();trace();setPlay(playing);frame();requestAnimationFrame(n=>{last=n;loop(n)});document.fonts.ready.then(()=>{trace();frame()})
+}).catch(()=>{$('people').textContent='Could not load the landing data.'});
+</script>
+</body>
+</html>
